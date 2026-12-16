@@ -47,4 +47,18 @@ jobs:
           format: cyclonedx-json
           output-file: reports/sbom.cyclonedx.json
           upload-artifact: true
+ 
+      - name: Scan SBOM with Grype
+        uses: anchore/scan-action@v7
+        with:
+          sbom: reports/sbom.cyclonedx.json
+          output-format: json
+          output-file: reports/grype-report.json
+          fail-build: false
 
+      - name: Upload Grype security report
+        uses: actions/upload-artifact@v4
+        with:
+          name: grype-security-report
+          path: reports/grype-report.json
+          if-no-files-found: error 
