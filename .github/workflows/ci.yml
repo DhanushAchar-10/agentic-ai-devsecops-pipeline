@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   security-pipeline:
@@ -47,7 +48,7 @@ jobs:
       - name: Run automated tests
         run: |
           python -m pytest -v
-      
+
       - name: Generate SBOM using Syft
         uses: anchore/sbom-action@v0
         with:
@@ -55,7 +56,22 @@ jobs:
           format: cyclonedx-json
           output-file: reports/sbom.cyclonedx.json
           upload-artifact: true
- 
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Sign SBOM using Cosign
+        run: |
+          cosign sign-blob --yes reports/sbom.cyclonedx.json \
+            --bundle reports/sbom.sigstore.json
+
+      - name: Verify SBOM signature
+        run: |
+          cosign verify-blob reports/sbom.cyclonedx.json \
+            --bundle reports/sbom.sigstore.json \
+            --certificate-identity-regexp '^https://github.com/[^/]+/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
       - name: Scan SBOM with Grype
         uses: anchore/scan-action@v7
         with:
