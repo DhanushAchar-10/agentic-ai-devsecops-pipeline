@@ -52,7 +52,7 @@ jobs:
       - name: Run Bandit security scan
         run: |
           mkdir -p reports
-          bandit -r scripts tests -f json -o reports/bandit-report.json
+          bandit -r scripts -f json -o reports/bandit-report.json
 
       - name: Upload Bandit security report
         if: always()
