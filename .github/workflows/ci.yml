@@ -72,6 +72,15 @@ jobs:
             --certificate-identity-regexp '^https://github.com/[^/]+/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
+      - name: Upload signed SBOM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-sbom-artifacts
+          path: |
+            reports/sbom.cyclonedx.json
+            reports/sbom.sigstore.json
+          if-no-files-found: error
+
       - name: Scan SBOM with Grype
         uses: anchore/scan-action@v7
         with:
