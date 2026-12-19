@@ -69,9 +69,9 @@ jobs:
       - name: Test container security configuration
         run: |
           docker run --rm \
-          --read-only \
-          --security-opt=no-new-privileges:true \
-           devsecops-app:${{ github.sha }}
+            --read-only \
+            --security-opt=no-new-privileges:true \
+            devsecops-app:${{ github.sha }}
 
       - name: Run Trivy container security scan
         uses: aquasecurity/trivy-action@0.35.0
