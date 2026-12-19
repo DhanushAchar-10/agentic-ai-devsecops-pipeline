@@ -83,6 +83,14 @@ jobs:
           path: reports/trivy-report.json
           if-no-files-found: warn
 
+      - name: Enforce Trivy vulnerability quality gate
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: devsecops-app:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
       - name: Generate SBOM using Syft
         uses: anchore/sbom-action@v0
         with:
