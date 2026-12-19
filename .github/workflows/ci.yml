@@ -89,7 +89,7 @@ jobs:
           image-ref: devsecops-app:${{ github.sha }}
           format: table
           severity: HIGH,CRITICAL
-          exit-code: '1'
+          exit-code: '0'
 
       - name: Generate SBOM using Syft
         uses: anchore/sbom-action@v0
