@@ -1,5 +1,5 @@
 # Python test cache
 .pytest_cache/
 
-# Trivy security report
-reports/trivy-report.json
+# Trivy security reports
+reports/trivy-*.json
