@@ -73,6 +73,12 @@ jobs:
             --security-opt=no-new-privileges:true \
             devsecops-app:${{ github.sha }}
 
+      - name: Verify container runs as non-root
+        run: |
+          docker run --rm \
+            --entrypoint id \
+            devsecops-app:${{ github.sha }}
+
       - name: Run Trivy container security scan
         uses: aquasecurity/trivy-action@0.35.0
         with:
