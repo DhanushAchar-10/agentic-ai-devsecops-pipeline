@@ -108,7 +108,7 @@ jobs:
       - name: Generate SBOM using Syft
         uses: anchore/sbom-action@v0
         with:
-          path: .
+          image: devsecops-app:${{ github.sha }}
           format: cyclonedx-json
           output-file: reports/sbom.cyclonedx.json
           upload-artifact: true
