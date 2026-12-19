@@ -62,6 +62,27 @@ jobs:
           path: reports/bandit-report.json
           if-no-files-found: warn
 
+      - name: Build Docker image
+        run: |
+          docker build -t devsecops-app:${{ github.sha }} .
+
+      - name: Run Trivy container security scan
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: devsecops-app:${{ github.sha }}
+          format: json
+          output: reports/trivy-report.json
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          exit-code: '0'
+
+      - name: Upload Trivy security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-security-report
+          path: reports/trivy-report.json
+          if-no-files-found: warn
+
       - name: Generate SBOM using Syft
         uses: anchore/sbom-action@v0
         with:
