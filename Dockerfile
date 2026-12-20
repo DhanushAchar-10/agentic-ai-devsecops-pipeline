@@ -1,5 +1,12 @@
 FROM python:3.12-alpine
 
+# OCI Image Metadata
+LABEL org.opencontainers.image.title="Agentic AI DevSecOps Pipeline"
+LABEL org.opencontainers.image.version="1.0.0"
+LABEL org.opencontainers.image.description="An AI-powered DevSecOps CI/CD security pipeline"
+LABEL org.opencontainers.image.source="https://github.com/DhanushAchar-10/agentic-ai-devsecops-pipeline"
+LABEL org.opencontainers.image.licenses="MIT"
+
 # Update Alpine packages
 RUN apk upgrade --no-cache
 
