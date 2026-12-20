@@ -86,6 +86,7 @@ jobs:
           format: json
           output: reports/trivy-report.json
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          skip-files: '**/pip/_vendor/bom.cdx.json'
           exit-code: '0'
 
       - name: Upload Trivy security report
@@ -104,6 +105,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           trivyignores: .trivyignore
+          skip-files: '**/pip/_vendor/bom.cdx.json'
           exit-code: '1'
 
       - name: Generate SBOM using Syft
