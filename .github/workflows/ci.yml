@@ -175,17 +175,27 @@ jobs:
       - name: Build and push image with provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v6
+        id: build
         with:
           context: .
           push: true
           tags: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline:${{ github.sha }}
           provenance: mode=max
 
+      - name: Verify published image digest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "Published image digest: $IMAGE_DIGEST"
+          test -n "$IMAGE_DIGEST"
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+
       - name: Scan published GHCR image with Trivy
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aquasecurity/trivy-action@0.35.0
         with:
-          image-ref: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline:${{ github.sha }}
+          image-ref: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
