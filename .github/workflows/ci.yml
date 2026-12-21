@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
   id-token: write
 
 jobs:
@@ -64,7 +65,17 @@ jobs:
 
       - name: Build Docker image
         run: |
-          docker build -t devsecops-app:${{ github.sha }} .
+          docker build \
+            -t devsecops-app:${{ github.sha }} \
+            -t ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline:${{ github.sha }} \
+            .
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Test container security configuration
         run: |
@@ -156,3 +167,16 @@ jobs:
           name: grype-security-report
           path: reports/grype-report.json
           if-no-files-found: warn
+
+      - name: Set up Docker Buildx
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image with provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline:${{ github.sha }}
+          provenance: mode=max
