@@ -3,3 +3,4 @@
 
 # Trivy security reports
 reports/trivy-*.json
+slsa-provenance.json
