@@ -21,7 +21,10 @@ RUN addgroup -S appuser && \
 WORKDIR /app
 
 # Copy application files
-COPY --chown=appuser:appuser scripts/ ./scripts/
+COPY --chown=appuser:appuser --chmod=u=rwX,go=rX scripts/ ./scripts/
+
+# Remove write permissions from application files
+RUN chmod -R a-w /app/scripts
 
 # Run as non-root user
 USER appuser
