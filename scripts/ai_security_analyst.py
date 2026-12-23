@@ -101,20 +101,58 @@ def generate_security_summary(analysis):
     Generate a readable summary of security findings.
     """
 
+    findings = analysis["findings"]
+
+    severity_counts = {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+    }
+
+    for finding in findings:
+        severity = finding.get("severity", "UNKNOWN").upper()
+
+        if severity in severity_counts:
+            severity_counts[severity] += 1
+        else:
+            severity_counts["UNKNOWN"] += 1
+
+    high_critical = (
+        severity_counts["HIGH"] + severity_counts["CRITICAL"]
+    )
+
     summary = [
         "AI SECURITY ANALYSIS REPORT",
         "=" * 35,
         f"Artifact: {analysis['artifact']}",
         f"Total vulnerabilities: {analysis['total_findings']}",
         "",
+        "SEVERITY SUMMARY",
+        "-" * 35,
+        f"CRITICAL: {severity_counts['CRITICAL']}",
+        f"HIGH:     {severity_counts['HIGH']}",
+        f"MEDIUM:   {severity_counts['MEDIUM']}",
+        f"LOW:      {severity_counts['LOW']}",
+        f"UNKNOWN:  {severity_counts['UNKNOWN']}",
+        "",
+        f"HIGH/CRITICAL findings: {high_critical}",
+        "",
         "VULNERABILITY DETAILS"
     ]
 
-    if not analysis["findings"]:
-        summary.append("No vulnerabilities found in the scanned report.")
+    if not findings:
+        summary.append(
+            "No vulnerabilities found in the scanned report."
+        )
+        summary.append(
+            "Note: Zero detected vulnerabilities does not guarantee "
+            "that the image is completely secure."
+        )
 
     else:
-        for finding in analysis["findings"]:
+        for finding in findings:
             summary.append(
                 f"{finding['severity']} | "
                 f"{finding['id']} | "
