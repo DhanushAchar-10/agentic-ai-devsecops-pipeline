@@ -108,6 +108,20 @@ jobs:
           path: reports/trivy-report.json
           if-no-files-found: warn
 
+      - name: Generate AI security analysis report
+        run: |
+          python scripts/ai_security_analyst.py \
+            --report reports/trivy-report.json \
+            --output reports/complete-ai-security-report.txt
+
+      - name: Upload AI security analysis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-analysis-report
+          path: reports/complete-ai-security-report.txt
+          if-no-files-found: warn
+
       - name: Enforce Trivy vulnerability quality gate
         uses: aquasecurity/trivy-action@0.35.0
         with:

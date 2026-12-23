@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -187,16 +188,49 @@ def generate_complete_report(report_path, output_path):
 
     return complete_report
 
-if __name__ == "__main__":
-    report_path = "reports/trivy-ghcr-report.json"
-    output_path = "reports/complete-ai-security-report.txt"
+def main():
+    parser = argparse.ArgumentParser(
+        description="Analyze a Trivy security report."
+    )
+
+    parser.add_argument(
+        "--report",
+        default="reports/trivy-report.json",
+        help="Path to the Trivy JSON report."
+    )
+
+    parser.add_argument(
+        "--output",
+        default="reports/complete-ai-security-report.txt",
+        help="Path for the generated analysis report."
+    )
+
+    parser.add_argument(
+        "--ai-explanations",
+        action="store_true",
+        help="Enable optional OpenAI explanations."
+    )
+
+    args = parser.parse_args()
 
     try:
-        generate_complete_report(report_path, output_path)
+        if args.ai_explanations:
+            result = generate_complete_report(
+                args.report,
+                args.output
+            )
+        else:
+            analysis = analyze_trivy_report(args.report)
+            result = generate_security_summary(analysis)
+            save_security_summary(result, args.output)
 
         print("AI Security Analysis completed successfully.")
-        print("Report saved to:", output_path)
+        print("Report saved to:", args.output)
 
     except (FileNotFoundError, ValueError) as error:
         print("Analysis failed:", error)
         raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
