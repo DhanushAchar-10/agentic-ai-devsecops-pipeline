@@ -4,3 +4,4 @@
 # Trivy security reports
 reports/trivy-*.json
 slsa-provenance.json
+reports/ghcr-image-metadata.txt
