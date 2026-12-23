@@ -149,3 +149,56 @@ def test_save_security_summary(tmp_path):
     assert output_file.read_text(
         encoding="utf-8"
     ) == "AI SECURITY ANALYSIS REPORT"
+
+def test_generate_ai_analysis_with_mocked_response(monkeypatch):
+    from scripts import ai_engine
+
+    test_findings = [
+        {
+            "severity": "HIGH",
+            "id": "CVE-2026-0001",
+            "package": "test-package",
+            "priority": 2
+        }
+    ]
+
+    def mock_explain_security_findings(findings):
+        assert findings == test_findings
+        return "Mock AI explanation: update the affected package."
+
+    monkeypatch.setattr(
+        ai_engine,
+        "explain_security_findings",
+        mock_explain_security_findings
+    )
+
+    result = generate_ai_analysis(test_findings)
+
+    assert "Mock AI explanation" in result
+
+def test_ai_engine_handles_mocked_response(monkeypatch):
+    from scripts import ai_engine
+
+    class MockResponse:
+        output_text = "Update the affected package to a secure version."
+
+    class MockResponses:
+        def create(self, **kwargs):
+            assert kwargs["model"] == "gpt-4.1-mini"
+            assert "HIGH" in kwargs["input"]
+            return MockResponse()
+
+    class MockClient:
+        responses = MockResponses()
+
+    monkeypatch.setattr(
+        ai_engine,
+        "create_ai_client",
+        lambda: MockClient()
+    )
+
+    result = ai_engine.explain_security_findings([
+        {"severity": "HIGH", "package": "test-package"}
+    ])
+
+    assert "secure version" in result
