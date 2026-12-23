@@ -5,3 +5,12 @@
 reports/trivy-*.json
 slsa-provenance.json
 reports/ghcr-image-metadata.txt
+.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Generated AI security reports
+reports/ai-security-summary.txt
+reports/complete-ai-security-report.txt

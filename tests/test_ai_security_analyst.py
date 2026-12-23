@@ -1,0 +1,151 @@
+import json
+import pytest
+
+from scripts.ai_security_analyst import (
+    load_security_report,
+    extract_trivy_findings,
+    prioritize_findings,
+    analyze_trivy_report,
+    generate_security_summary,
+    generate_ai_analysis,
+    save_security_summary,
+)
+
+def test_load_security_report(tmp_path):
+    report_file = tmp_path / "report.json"
+    report_file.write_text(
+        json.dumps({"ArtifactName": "test-image"}),
+        encoding="utf-8"
+    )
+
+    report = load_security_report(report_file)
+
+    assert report["ArtifactName"] == "test-image"
+
+
+def test_load_missing_report():
+    with pytest.raises(FileNotFoundError):
+        load_security_report("missing-report.json")
+
+
+def test_extract_trivy_findings():
+    report = {
+        "Results": [{
+            "Target": "test-image",
+            "Vulnerabilities": [{
+                "VulnerabilityID": "CVE-2026-0001",
+                "PkgName": "test-package",
+                "InstalledVersion": "1.0",
+                "FixedVersion": "1.1",
+                "Severity": "HIGH"
+            }]
+        }]
+    }
+
+    findings = extract_trivy_findings(report)
+
+    assert len(findings) == 1
+    assert findings[0]["severity"] == "HIGH"
+    assert findings[0]["package"] == "test-package"
+
+
+def test_prioritize_findings():
+    findings = [
+        {"severity": "LOW"},
+        {"severity": "CRITICAL"},
+        {"severity": "HIGH"},
+    ]
+
+    prioritized = prioritize_findings(findings)
+
+    assert [item["severity"] for item in prioritized] == [
+        "CRITICAL", "HIGH", "LOW"
+    ]
+
+
+def test_generate_security_summary():
+    analysis = {
+        "artifact": "test-image",
+        "total_findings": 0,
+        "findings": []
+    }
+
+    summary = generate_security_summary(analysis)
+
+    assert "AI SECURITY ANALYSIS REPORT" in summary
+    assert "test-image" in summary
+    assert "No vulnerabilities found" in summary
+
+def test_load_invalid_json(tmp_path):
+    report_file = tmp_path / "invalid.json"
+    report_file.write_text(
+        "{invalid json}",
+        encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="Invalid JSON report"):
+        load_security_report(report_file)
+
+def test_analyze_empty_trivy_report(tmp_path):
+    report_file = tmp_path / "empty-report.json"
+
+    report_file.write_text(
+        json.dumps({
+            "ArtifactName": "test-image",
+            "Results": []
+        }),
+        encoding="utf-8"
+    )
+
+    analysis = analyze_trivy_report(report_file)
+
+    assert analysis["artifact"] == "test-image"
+    assert analysis["total_findings"] == 0
+    assert analysis["findings"] == []
+
+def test_generate_ai_analysis_with_no_findings():
+    result = generate_ai_analysis([])
+
+    assert result == (
+        "No vulnerabilities were found in the supplied report."
+    )
+
+def test_security_summary_includes_vulnerability_details():
+    analysis = {
+        "artifact": "test-image",
+        "total_findings": 2,
+        "findings": [
+            {
+                "severity": "CRITICAL",
+                "id": "CVE-2026-0001",
+                "package": "package-a",
+                "priority": 1
+            },
+            {
+                "severity": "HIGH",
+                "id": "CVE-2026-0002",
+                "package": "package-b",
+                "priority": 2
+            }
+        ]
+    }
+
+    summary = generate_security_summary(analysis)
+
+    assert "CRITICAL" in summary
+    assert "HIGH" in summary
+    assert "CVE-2026-0001" in summary
+    assert "package-a" in summary
+
+def test_save_security_summary(tmp_path):
+    output_file = tmp_path / "reports" / "summary.txt"
+
+    save_security_summary(
+        "AI SECURITY ANALYSIS REPORT",
+        output_file
+    )
+
+    assert output_file.exists()
+    assert output_file.read_text(
+        encoding="utf-8"
+    ) == "AI SECURITY ANALYSIS REPORT"
