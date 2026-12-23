@@ -241,3 +241,13 @@ def test_create_ai_client_without_key(monkeypatch):
         match="OPENAI_API_KEY is not configured"
     ):
         ai_engine.create_ai_client()
+
+
+def test_explain_security_findings_with_no_findings():
+    from scripts.ai_engine import explain_security_findings
+
+    result = explain_security_findings([])
+
+    assert result == (
+        "No vulnerabilities were found in the supplied report."
+    )
