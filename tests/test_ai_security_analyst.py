@@ -202,3 +202,42 @@ def test_ai_engine_handles_mocked_response(monkeypatch):
     ])
 
     assert "secure version" in result
+
+
+def test_create_ai_client_with_configured_key(monkeypatch):
+    from scripts import ai_engine
+
+    monkeypatch.setattr(
+        ai_engine,
+        "load_dotenv",
+        lambda: None
+    )
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+
+    class MockOpenAI:
+        def __init__(self, api_key):
+            assert api_key == "test-key"
+
+    monkeypatch.setattr(ai_engine, "OpenAI", MockOpenAI)
+
+    client = ai_engine.create_ai_client()
+
+    assert isinstance(client, MockOpenAI)
+
+def test_create_ai_client_without_key(monkeypatch):
+    from scripts import ai_engine
+
+    monkeypatch.setattr(
+        ai_engine,
+        "load_dotenv",
+        lambda: None
+    )
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    with pytest.raises(
+        ValueError,
+        match="OPENAI_API_KEY is not configured"
+    ):
+        ai_engine.create_ai_client()
