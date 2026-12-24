@@ -290,3 +290,50 @@ def test_security_summary_counts_severities():
     assert "MEDIUM:   0" in summary
     assert "LOW:      1" in summary
     assert "HIGH/CRITICAL findings: 3" in summary
+
+def test_security_summary_recommends_fixed_version():
+    analysis = {
+        "artifact": "test-image",
+        "total_findings": 1,
+        "findings": [
+            {
+                "severity": "CRITICAL",
+                "id": "TEST-FIXED-001",
+                "target": "test-image",
+                "package": "package-a",
+                "installed_version": "1.0",
+                "fixed_version": "1.2",
+                "priority": 1
+            }
+        ]
+    }
+
+    summary = generate_security_summary(analysis)
+
+    assert "Installed version: 1.0" in summary
+    assert "Fixed version: 1.2" in summary
+    assert "Upgrade to a fixed version (1.2)" in summary
+
+
+def test_security_summary_handles_unavailable_fixed_version():
+    analysis = {
+        "artifact": "test-image",
+        "total_findings": 1,
+        "findings": [
+            {
+                "severity": "HIGH",
+                "id": "TEST-UNFIXED-001",
+                "target": "test-image",
+                "package": "package-b",
+                "installed_version": "2.0",
+                "fixed_version": "Not available",
+                "priority": 2
+            }
+        ]
+    }
+
+    summary = generate_security_summary(analysis)
+
+    assert "Installed version: 2.0" in summary
+    assert "Fixed version: Not available" in summary
+    assert "Review the vendor security advisory" in summary

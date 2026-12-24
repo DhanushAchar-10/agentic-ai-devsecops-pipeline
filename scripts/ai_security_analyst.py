@@ -153,12 +153,30 @@ def generate_security_summary(analysis):
 
     else:
         for finding in findings:
-            summary.append(
-                f"{finding['severity']} | "
-                f"{finding['id']} | "
-                f"Package: {finding['package']} | "
-                f"Priority: {finding['priority']}"
+            fixed_version = finding.get(
+                "fixed_version", "Not available"
             )
+
+            summary.extend([
+                "",
+                f"{finding['severity']} | {finding['id']}",
+                f"Target: {finding.get('target', 'Unknown')}",
+                f"Package: {finding['package']}",
+                f"Installed version: {finding.get('installed_version', 'Unknown')}",
+                f"Fixed version: {fixed_version}",
+                f"Priority: {finding['priority']}"
+            ])
+
+            if fixed_version and fixed_version != "Not available":
+                summary.append(
+                    f"Recommended action: Upgrade to a fixed version "
+                    f"({fixed_version}) after compatibility testing."
+                )
+            else:
+                summary.append(
+                    "Recommended action: Review the vendor security "
+                    "advisory for an available remediation."
+                )
 
     return "\n".join(summary)
 
