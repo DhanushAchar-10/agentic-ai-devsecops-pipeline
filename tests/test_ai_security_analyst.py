@@ -242,7 +242,6 @@ def test_create_ai_client_without_key(monkeypatch):
     ):
         ai_engine.create_ai_client()
 
-
 def test_explain_security_findings_with_no_findings():
     from scripts.ai_engine import explain_security_findings
 
@@ -251,3 +250,43 @@ def test_explain_security_findings_with_no_findings():
     assert result == (
         "No vulnerabilities were found in the supplied report."
     )
+
+def test_security_summary_counts_severities():
+    analysis = {
+        "artifact": "test-image",
+        "total_findings": 4,
+        "findings": [
+            {
+                "severity": "CRITICAL",
+                "id": "TEST-001",
+                "package": "package-a",
+                "priority": 1
+            },
+            {
+                "severity": "HIGH",
+                "id": "TEST-002",
+                "package": "package-b",
+                "priority": 2
+            },
+            {
+                "severity": "HIGH",
+                "id": "TEST-003",
+                "package": "package-c",
+                "priority": 2
+            },
+            {
+                "severity": "LOW",
+                "id": "TEST-004",
+                "package": "package-d",
+                "priority": 4
+            }
+        ]
+    }
+
+    summary = generate_security_summary(analysis)
+
+    assert "CRITICAL: 1" in summary
+    assert "HIGH:     2" in summary
+    assert "MEDIUM:   0" in summary
+    assert "LOW:      1" in summary
+    assert "HIGH/CRITICAL findings: 3" in summary
