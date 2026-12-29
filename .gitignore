@@ -14,3 +14,12 @@ __pycache__/
 # Generated AI security reports
 reports/ai-security-summary.txt
 reports/complete-ai-security-report.txt
+
+# SQLite local build artifacts
+docker/sqlite/build/*.rsa.pub
+docker/sqlite/build/*.a
+docker/sqlite/build/*.so
+docker/sqlite/build/*.apk
+!docker/sqlite/build/sqlite-libs-3.54.1-r3.apk
+!docker/sqlite/build/-6b33af92.rsa.pub
+docker/sqlite/build/*.so.*
