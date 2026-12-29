@@ -165,6 +165,13 @@ jobs:
             reports/sbom.sigstore.json
           if-no-files-found: error
 
+      - name: Download Grype
+        uses: anchore/scan-action/download-grype@v3
+        id: grype
+
+      - name: Check Grype version
+        run: ${{ steps.grype.outputs.cmd }} version
+
       - name: Scan SBOM with Grype
         uses: anchore/scan-action@v7
         with:
