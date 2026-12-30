@@ -3,50 +3,48 @@
   "@id": "https://github.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/security/vex/grype-2026-12-30",
   "author": "DhanushAchar-10",
   "role": "Document Creator",
-  "timestamp": "2026-12-30T14:40:00Z",
-  "version": 2,
+  "timestamp": "2026-12-30T14:56:00Z",
+  "version": 3,
   "statements": [
     {
-      "vulnerability": {
-        "name": "CVE-2026-157324"
-      },
+      "vulnerability": { "name": "CVE-2026-157325" },
       "products": [
-        {
-          "@id": "pkg:apk/alpine/busybox@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1"
-        }
+        { "@id": "pkg:apk/alpine/busybox@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1" }
       ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_present",
-      "impact_statement": "CVE-2026-157324 affects the BusyBox httpd applet. The shipped application image was inspected and its BusyBox applet list does not contain httpd; the vulnerable applet is not present in this runtime.",
-      "timestamp": "2026-12-30T14:40:00Z"
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this CVE against the BusyBox package in the image. The issue concerns the BusyBox wget applet. Applicability has not been established; no not_affected claim is made."
     },
     {
-      "vulnerability": {
-        "name": "CVE-2026-157324"
-      },
+      "vulnerability": { "name": "CVE-2026-157325" },
       "products": [
-        {
-          "@id": "pkg:apk/alpine/busybox-binsh@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox"
-        }
+        { "@id": "pkg:apk/alpine/busybox-binsh@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox" }
       ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_present",
-      "impact_statement": "CVE-2026-157324 affects the BusyBox httpd applet. The shipped application image was inspected and its BusyBox applet list does not contain httpd; the vulnerable applet is not present in this runtime.",
-      "timestamp": "2026-12-30T14:40:00Z"
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this CVE against the BusyBox package component. The issue concerns the BusyBox wget applet. Applicability has not been established; no not_affected claim is made."
     },
     {
-      "vulnerability": {
-        "name": "CVE-2026-157324"
-      },
+      "vulnerability": { "name": "CVE-2026-157325" },
       "products": [
-        {
-          "@id": "pkg:apk/alpine/ssl_client@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox"
-        }
+        { "@id": "pkg:apk/alpine/ssl_client@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox" }
       ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_present",
-      "impact_statement": "CVE-2026-157324 affects the BusyBox httpd applet. The shipped application image was inspected and its BusyBox applet list does not contain httpd; the vulnerable applet is not present in this runtime.",
-      "timestamp": "2026-12-30T14:40:00Z"
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this CVE against a BusyBox-derived package component. The issue concerns the BusyBox wget applet. Applicability has not been established; no not_affected claim is made."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-120664" },
+      "products": [
+        { "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=alpine-3.25.1&upstream=openssl" }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this OpenSSL vulnerability against libcrypto3 3.5.10-r0. The application's TLS verification configuration and vendor package applicability require further validation. No not_affected claim is made."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-120664" },
+      "products": [
+        { "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=alpine-3.25.1&upstream=openssl" }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this OpenSSL vulnerability against libssl3 3.5.10-r0. The application's TLS verification configuration and vendor package applicability require further validation. No not_affected claim is made."
     }
   ]
 }
