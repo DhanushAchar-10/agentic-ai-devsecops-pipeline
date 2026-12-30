@@ -280,9 +280,9 @@ jobs:
         env:
           IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
         run: |
-          cosign verify "$IMAGE" \\
-            --certificate-identity-regexp '^https://github\\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\\.github/workflows/ci\\.yml@refs/heads/main \\
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com \\
+          cosign verify "$IMAGE" \
+            --certificate-identity-regexp '^https://github\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             > reports/cosign-image-verification.json
 
       - name: Generate GitHub build provenance attestation
@@ -299,10 +299,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
         run: |
-          gh attestation verify "oci://$IMAGE" \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \\
-            --format json \\
+          gh attestation verify "oci://$IMAGE" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+            --format json \
             > reports/provenance-verification.json
 
       - name: Scan published GHCR image with Trivy
@@ -321,25 +321,25 @@ jobs:
       - name: Build OPA input from verified evidence
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          python scripts/opa_input.py \\
-            --report reports/trivy-published-report.json \\
-            --image-digest "${{ steps.build.outputs.digest }}" \\
-            --signature-verified \\
-            --provenance-verified \\
+          python scripts/opa_input.py \
+            --report reports/trivy-published-report.json \
+            --image-digest "${{ steps.build.outputs.digest }}" \
+            --signature-verified \
+            --provenance-verified \
             --output reports/opa-deployment-input.json
 
       - name: Enforce OPA zero-trust deployment decision
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -o pipefail
-          docker run --rm \\
-            -v "${{ github.workspace }}:/workspace" \\
-            -w /workspace \\
-            openpolicyagent/opa:1.4.2 \\
-            eval --format raw \\
-              -d policies/deployment.rego \\
-              -i reports/opa-deployment-input.json \\
-              'data.supplychain.deployment.allow' \\
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            openpolicyagent/opa:1.4.2 \
+            eval --format raw \
+              -d policies/deployment.rego \
+              -i reports/opa-deployment-input.json \
+              'data.supplychain.deployment.allow' \
             | tee reports/opa-deployment-decision.txt
           grep -qx 'true' reports/opa-deployment-decision.txt
 
