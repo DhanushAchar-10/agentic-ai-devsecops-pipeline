@@ -184,7 +184,7 @@ jobs:
         run: |
           cosign verify-blob reports/sbom.cyclonedx.json \
             --bundle reports/sbom.sigstore.json \
-            --certificate-identity-regexp '^https://github.com/[^/]+/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-identity-regexp '^https://github\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/(heads/main|pull/[0-9]+/merge)$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
       - name: Upload signed SBOM artifacts
