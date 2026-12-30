@@ -200,7 +200,7 @@ jobs:
         uses: anchore/scan-action@v7.4.2
         with:
           sbom: reports/sbom.cyclonedx.json
-          grype-version: 0.124.0
+          grype-version: v0.124.0
           output-format: json
           output-file: reports/grype-report.json
           fail-build: true
