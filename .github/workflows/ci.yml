@@ -117,11 +117,32 @@ jobs:
           path: reports/trivy-report.json
           if-no-files-found: warn
 
-      - name: Generate AI security analysis report
+      - name: Generate security analysis report
         run: |
           python scripts/ai_security_analyst.py \
             --report reports/trivy-report.json \
             --output reports/complete-ai-security-report.txt
+
+      - name: Detect optional AI configuration
+        id: ai_config
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add AI explanations when configured
+        if: steps.ai_config.outputs.enabled == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python scripts/ai_security_analyst.py \
+            --report reports/trivy-report.json \
+            --output reports/complete-ai-security-report.txt \
+            --ai-explanations
 
       - name: Upload AI security analysis report
         if: always()
@@ -174,17 +195,12 @@ jobs:
             reports/sbom.sigstore.json
           if-no-files-found: error
 
-      - name: Download Grype
-        uses: anchore/scan-action/download-grype@v3
-        id: grype
-
-      - name: Check Grype version
-        run: ${{ steps.grype.outputs.cmd }} version
-
       - name: Scan SBOM with Grype
-        uses: anchore/scan-action@v7
+        uses: anchore/scan-action@v7.4.2
         with:
           sbom: reports/sbom.cyclonedx.json
+          grype-version: 0.124.0
+          vex: security/grype-vex.json
           output-format: json
           output-file: reports/grype-report.json
           fail-build: true
