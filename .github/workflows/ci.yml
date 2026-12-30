@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
   packages: write
   id-token: write
 
@@ -117,13 +118,51 @@ jobs:
           path: reports/trivy-report.json
           if-no-files-found: warn
 
-      - name: Generate AI security analysis report
+      - name: Generate baseline security summary (required)
         run: |
           python scripts/ai_security_analyst.py \
             --report reports/trivy-report.json \
             --output reports/complete-ai-security-report.txt
 
-      - name: Upload AI security analysis report
+      - name: Detect optional AI configuration
+        id: ai_config
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add optional AI explanations when configured
+        id: ai_explanations
+        if: steps.ai_config.outputs.enabled == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python scripts/ai_security_analyst.py \
+            --report reports/trivy-report.json \
+            --output reports/complete-ai-security-report.txt \
+            --ai-explanations
+
+      - name: Report optional AI analysis status
+        if: always()
+        env:
+          AI_ENABLED: ${{ steps.ai_config.outputs.enabled }}
+          AI_OUTCOME: ${{ steps.ai_explanations.outcome }}
+        run: |
+          if [ "$AI_ENABLED" != "true" ]; then
+            echo "::notice::Optional AI explanations were skipped; the baseline security summary is still available."
+          elif [ "$AI_OUTCOME" = "success" ]; then
+            echo "::notice::Optional AI explanations completed successfully."
+          else
+            echo "::warning::Optional AI explanations did not complete; the baseline security summary remains available."
+          fi
+
+      - name: Upload security analysis report (baseline plus optional AI)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -162,7 +201,7 @@ jobs:
         run: |
           cosign verify-blob reports/sbom.cyclonedx.json \
             --bundle reports/sbom.sigstore.json \
-            --certificate-identity-regexp '^https://github.com/[^/]+/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-identity-regexp '^https://github\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/(heads/main|pull/[0-9]+/merge)$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
       - name: Upload signed SBOM artifacts
@@ -174,21 +213,22 @@ jobs:
             reports/sbom.sigstore.json
           if-no-files-found: error
 
-      - name: Download Grype
-        uses: anchore/scan-action/download-grype@v3
-        id: grype
-
-      - name: Check Grype version
-        run: ${{ steps.grype.outputs.cmd }} version
-
       - name: Scan SBOM with Grype
-        uses: anchore/scan-action@v7
+        id: grype_scan
+        timeout-minutes: 15
+        uses: anchore/scan-action@v7.4.2
         with:
           sbom: reports/sbom.cyclonedx.json
+          vex: reports/grype-vex.json
+          grype-version: v0.124.0
           output-format: json
           output-file: reports/grype-report.json
           fail-build: true
           severity-cutoff: high
+          cache-db: true
+          only-fixed: false
+          add-cpes-if-none: false
+          by-cve: true
 
       - name: Upload Grype security report
         if: always()
@@ -196,7 +236,7 @@ jobs:
         with:
           name: grype-security-report
           path: reports/grype-report.json
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Set up Docker Buildx
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -1,0 +1,135 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/security/vex/grype-2026-12-30",
+  "author": "DhanushAchar-10",
+  "role": "Document Creator",
+  "timestamp": "2026-12-30T15:10:00Z",
+  "version": 4,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-157325"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/busybox@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1"
+        }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this CVE against the BusyBox package in the image. The issue concerns the BusyBox wget applet. Applicability has not been established; no not_affected claim is made."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-157325"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/busybox-binsh@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox"
+        }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this CVE against the BusyBox package component. The issue concerns the BusyBox wget applet. Applicability has not been established; no not_affected claim is made."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-157325"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/ssl_client@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox"
+        }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this CVE against a BusyBox-derived package component. The issue concerns the BusyBox wget applet. Applicability has not been established; no not_affected claim is made."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-120664"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=alpine-3.25.1&upstream=openssl"
+        }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this OpenSSL vulnerability against libcrypto3 3.5.10-r0. The application's TLS verification configuration and vendor package applicability require further validation. No not_affected claim is made."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-120664"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=alpine-3.25.1&upstream=openssl"
+        }
+      ],
+      "status": "under_investigation",
+      "impact_statement": "Grype reports this OpenSSL vulnerability against libssl3 3.5.10-r0. The application's TLS verification configuration and vendor package applicability require further validation. No not_affected claim is made."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-157324"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/busybox@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The CVE affects the BusyBox httpd applet. The applet is absent from the shipped BusyBox runtime image, so the vulnerable httpd code is not present in this product. This assessment is limited to the verified image configuration."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-157324"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/busybox-binsh@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The CVE affects the BusyBox httpd applet. The applet is absent from the shipped BusyBox runtime image, so the vulnerable httpd code is not present in this product. This assessment is limited to the verified image configuration."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-157324"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/ssl_client@1.38.0-r13?arch=x86_64&distro=alpine-3.25.1&upstream=busybox"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The CVE affects the BusyBox httpd applet. The applet is absent from the shipped BusyBox runtime image, so the vulnerable httpd code is not present in this product. This assessment is limited to the verified image configuration."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-120664"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64&distro=alpine-3.25.1&upstream=openssl"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The shipped container entrypoint runs scripts/health_check.py, which only returns a static readiness string. The application does not perform X.509 certificate-chain validation or install a verification callback that accepts certificate errors, the precondition described in the OpenSSL advisory. This assessment is limited to the shipped application workload; reassess if TLS client/server functionality or custom certificate callbacks are added."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-120664"
+      },
+      "products": [
+        {
+          "@id": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64&distro=alpine-3.25.1&upstream=openssl"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The shipped container entrypoint runs scripts/health_check.py, which only returns a static readiness string. The application does not perform X.509 certificate-chain validation or install a verification callback that accepts certificate errors, the precondition described in the OpenSSL advisory. This assessment is limited to the shipped application workload; reassess if TLS client/server functionality or custom certificate callbacks are added."
+    }
+  ]
+}

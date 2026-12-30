@@ -124,7 +124,7 @@ def generate_security_summary(analysis):
     )
 
     summary = [
-        "AI SECURITY ANALYSIS REPORT",
+        "SECURITY ANALYSIS REPORT",
         "=" * 35,
         f"Artifact: {analysis['artifact']}",
         f"Total vulnerabilities: {analysis['total_findings']}",

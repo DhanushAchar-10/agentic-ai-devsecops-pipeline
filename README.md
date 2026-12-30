@@ -41,6 +41,10 @@ See the [DevSecOps Pipeline Architecture](docs/architecture/devsecops-architectu
 
 GitHub Actions runs the configured security checks and quality gates automatically.
 
+**Grype enforcement:** The CycloneDX SBOM is scanned with Grype v0.124.0 and the repository VEX file. The Grype database is cached to reduce unnecessary downloads while still allowing database updates. The scan includes fixed and unfixed findings, disables automatic CPE generation, and keeps the High severity threshold blocking (fail-build: true). The JSON report is uploaded as a required artifact, including when the scan finds blocking vulnerabilities.
+
+**Optional AI reporting:** A deterministic security summary is generated from the Trivy JSON report on every successful scan path. OpenAI explanations are an optional enrichment: they run only when OPENAI_API_KEY is configured and cannot fail the security pipeline. If the key is absent or the AI request fails, the baseline security summary is still uploaded. AI reporting is informational and is not a security quality gate.
+
 Workflow: `.github/workflows/ci.yml`
 
 ## SQLite FTS5 Security Backports

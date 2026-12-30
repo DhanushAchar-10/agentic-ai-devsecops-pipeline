@@ -72,7 +72,7 @@ def test_generate_security_summary():
 
     summary = generate_security_summary(analysis)
 
-    assert "AI SECURITY ANALYSIS REPORT" in summary
+    assert "SECURITY ANALYSIS REPORT" in summary
     assert "test-image" in summary
     assert "No vulnerabilities found" in summary
 
