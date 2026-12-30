@@ -267,14 +267,106 @@ jobs:
           test -n "$IMAGE_DIGEST"
           [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
 
+      - name: Sign published image with Cosign
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes "$IMAGE"
+
+      - name: Verify published image signature
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify "$IMAGE" \
+            --certificate-identity-regexp '^https://github\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            > reports/cosign-image-verification.json
+
+      - name: Create SLSA provenance predicate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python scripts/build_provenance.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --commit "$GITHUB_SHA" \
+            --ref "$GITHUB_REF" \
+            --workflow-ref "$GITHUB_WORKFLOW_REF" \
+            --workflow-sha "$GITHUB_WORKFLOW_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --output reports/build-provenance.json
+
+      - name: Sign image build provenance with Cosign
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
+        run: |
+          cosign attest --yes \
+            --type slsaprovenance1 \
+            --predicate reports/build-provenance.json \
+            "$IMAGE"
+
+      - name: Verify signed image build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify-attestation \
+            --type slsaprovenance1 \
+            --certificate-identity-regexp '^https://github\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE" \
+            > reports/provenance-verification.json
+
       - name: Scan published GHCR image with Trivy
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aquasecurity/trivy-action@0.35.0
         with:
           image-ref: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
-          format: table
+          format: json
+          output: reports/trivy-published-report.json
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           trivyignores: .trivyignore
           skip-files: '**/pip/_vendor/bom.cdx.json'
-          exit-code: '1'
+          exit-code: '0'
+
+      - name: Build OPA input from verified evidence
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python scripts/opa_input.py \
+            --report reports/trivy-published-report.json \
+            --image-digest "${{ steps.build.outputs.digest }}" \
+            --signature-verified \
+            --provenance-verified \
+            --output reports/opa-deployment-input.json
+
+      - name: Enforce OPA zero-trust deployment decision
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -o pipefail
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            openpolicyagent/opa:1.4.2 \
+            eval --format raw \
+              -d policies/deployment.rego \
+              -i reports/opa-deployment-input.json \
+              'data.supplychain.deployment.allow' \
+            | tee reports/opa-deployment-decision.txt
+          grep -qx 'true' reports/opa-deployment-decision.txt
+
+      - name: Upload OPA verification evidence
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: opa-zero-trust-evidence
+          path: |
+            reports/cosign-image-verification.json
+            reports/provenance-verification.json
+            reports/build-provenance.json
+            reports/trivy-published-report.json
+            reports/opa-deployment-input.json
+            reports/opa-deployment-decision.txt
+          if-no-files-found: warn
