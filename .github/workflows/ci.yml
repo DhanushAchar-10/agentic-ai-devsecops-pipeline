@@ -130,6 +130,23 @@ jobs:
             --report reports/trivy-report.json \
             --output reports/complete-ai-security-report.txt
 
+      - name: Run deterministic agentic security alert triage
+        run: |
+          python scripts/agentic_triage.py \
+            --report reports/trivy-report.json \
+            --json-output reports/agentic-triage.json \
+            --markdown-output reports/agentic-triage.md
+
+      - name: Upload agentic triage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentic-security-triage
+          path: |
+            reports/agentic-triage.json
+            reports/agentic-triage.md
+          if-no-files-found: warn
+
       - name: Detect optional AI configuration
         id: ai_config
         env:
