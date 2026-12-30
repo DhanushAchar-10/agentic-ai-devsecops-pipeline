@@ -1,0 +1,9 @@
+{
+  "image": {
+    "reference": "ghcr.io/example/app",
+    "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "signature": {"verified": true},
+  "provenance": {"verified": true},
+  "vulnerabilities": {"high": 0, "critical": 0}
+}
