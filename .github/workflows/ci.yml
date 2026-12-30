@@ -15,7 +15,6 @@ permissions:
   pull-requests: read
   packages: write
   id-token: write
-  attestations: write
 
 jobs:
   security-pipeline:
@@ -285,24 +284,39 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             > reports/cosign-image-verification.json
 
-      - name: Generate GitHub build provenance attestation
+      - name: Create SLSA provenance predicate
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/attest@v4
-        with:
-          subject-name: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
+        run: |
+          python scripts/build_provenance.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --commit "$GITHUB_SHA" \
+            --ref "$GITHUB_REF" \
+            --workflow-ref "$GITHUB_WORKFLOW_REF" \
+            --workflow-sha "$GITHUB_WORKFLOW_SHA" \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --output reports/build-provenance.json
 
-      - name: Verify published image build provenance
+      - name: Sign image build provenance with Cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
         run: |
-          gh attestation verify "oci://$IMAGE" \
-            --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
-            --format json \
+          cosign attest --yes \
+            --type slsaprovenance1 \
+            --predicate reports/build-provenance.json \
+            "$IMAGE"
+
+      - name: Verify signed image build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify-attestation \
+            --type slsaprovenance1 \
+            --certificate-identity-regexp '^https://github\.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/\.github/workflows/ci\.yml@refs/heads/main$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE" \
             > reports/provenance-verification.json
 
       - name: Scan published GHCR image with Trivy
@@ -351,6 +365,7 @@ jobs:
           path: |
             reports/cosign-image-verification.json
             reports/provenance-verification.json
+            reports/build-provenance.json
             reports/trivy-published-report.json
             reports/opa-deployment-input.json
             reports/opa-deployment-decision.txt
