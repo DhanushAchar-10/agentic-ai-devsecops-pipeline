@@ -200,7 +200,6 @@ jobs:
         with:
           sbom: reports/sbom.cyclonedx.json
           grype-version: 0.124.0
-          vex: security/grype-vex.json
           output-format: json
           output-file: reports/grype-report.json
           fail-build: true
