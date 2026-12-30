@@ -79,7 +79,7 @@ def main() -> None:
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
-            json.dumps(policy_input, indent=2) + "\\n",
+            json.dumps(policy_input, indent=2) + "\n",
             encoding="utf-8",
         )
     except (OSError, json.JSONDecodeError, ValueError) as exc:
