@@ -118,7 +118,7 @@ jobs:
           path: reports/trivy-report.json
           if-no-files-found: warn
 
-      - name: Generate security analysis report
+      - name: Generate baseline security summary (required)
         run: |
           python scripts/ai_security_analyst.py \
             --report reports/trivy-report.json \
@@ -135,8 +135,11 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Add AI explanations when configured
+      - name: Add optional AI explanations when configured
+        id: ai_explanations
         if: steps.ai_config.outputs.enabled == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
@@ -145,7 +148,21 @@ jobs:
             --output reports/complete-ai-security-report.txt \
             --ai-explanations
 
-      - name: Upload AI security analysis report
+      - name: Report optional AI analysis status
+        if: always()
+        env:
+          AI_ENABLED: ${{ steps.ai_config.outputs.enabled }}
+          AI_OUTCOME: ${{ steps.ai_explanations.outcome }}
+        run: |
+          if [ "$AI_ENABLED" != "true" ]; then
+            echo "::notice::Optional AI explanations were skipped; the baseline security summary is still available."
+          elif [ "$AI_OUTCOME" = "success" ]; then
+            echo "::notice::Optional AI explanations completed successfully."
+          else
+            echo "::warning::Optional AI explanations did not complete; the baseline security summary remains available."
+          fi
+
+      - name: Upload security analysis report (baseline plus optional AI)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -197,6 +214,8 @@ jobs:
           if-no-files-found: error
 
       - name: Scan SBOM with Grype
+        id: grype_scan
+        timeout-minutes: 15
         uses: anchore/scan-action@v7.4.2
         with:
           sbom: reports/sbom.cyclonedx.json
@@ -206,6 +225,10 @@ jobs:
           output-file: reports/grype-report.json
           fail-build: true
           severity-cutoff: high
+          cache-db: true
+          only-fixed: false
+          add-cpes-if-none: false
+          by-cve: true
 
       - name: Upload Grype security report
         if: always()
@@ -213,7 +236,7 @@ jobs:
         with:
           name: grype-security-report
           path: reports/grype-report.json
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Set up Docker Buildx
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
