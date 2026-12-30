@@ -64,7 +64,7 @@ def load_grype_report(path):
         "image_tag": target.get("userInput"),
         "layers": [
             layer.get("digest") if isinstance(layer, dict) else layer
-            for layer in target.get("layers", [])
+            for layer in (target.get("layers") or [])
         ],
     }
 

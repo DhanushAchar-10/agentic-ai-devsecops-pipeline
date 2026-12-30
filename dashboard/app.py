@@ -12,9 +12,9 @@ from dashboard.data_loader import (
 
 ROOT = Path(__file__).resolve().parents[1]
 
-CI_GRYPE_PATH = ROOT / "grype-report.json"
+CI_GRYPE_PATH = ROOT / "reports" / "grype-report.json"
 LOCAL_GRYPE_PATH = ROOT / "reports" / "grype-sqlite-final.json"
-SBOM_PATH = ROOT / "sbom.cyclonedx.json"
+SBOM_PATH = ROOT / "reports" / "sbom.cyclonedx.json"
 
 st.set_page_config(
     page_title="Agentic AI DevSecOps Dashboard",

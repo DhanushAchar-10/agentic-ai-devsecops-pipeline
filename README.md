@@ -114,9 +114,9 @@ The SBOM signature was successfully verified using the GitHub Actions OIDC ident
 
 Security evidence includes:
 
-- `sbom.cyclonedx.json`
-- `sbom.sigstore.json`
-- `grype-report.json`
+- `reports/sbom.cyclonedx.json`
+- `reports/sbom.sigstore.json`
+- `reports/grype-report.json`
 - `reports/grype-sqlite-final.json`
 
 ## Python Vulnerability Assessment
