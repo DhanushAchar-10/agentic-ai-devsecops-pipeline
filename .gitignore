@@ -23,3 +23,11 @@ docker/sqlite/build/*.apk
 !docker/sqlite/build/sqlite-libs-3.54.1-r3.apk
 !docker/sqlite/build/-6b33af92.rsa.pub
 docker/sqlite/build/*.so.*
+
+# Temporary Grype debugging files
+reports/grype-debug.json
+reports/grype-debug.log
+
+# Sample security reports
+reports/sample-ai-security-report.txt
+reports/sample-vulnerability-report.json
