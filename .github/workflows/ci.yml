@@ -74,7 +74,7 @@ jobs:
         uses: bridgecrewio/checkov-action@v12
         with:
           directory: .
-          framework: dockerfile,github_actions
+          framework: dockerfile,github_actions,terraform
           output_format: cli,json
           output_file_path: console,reports/checkov-report.json
           soft_fail: true
@@ -207,6 +207,18 @@ jobs:
             --json-output reports/agentic-triage.json \
             --markdown-output reports/agentic-triage.md
 
+      - name: Add optional OpenAI-assisted triage enrichment
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then
+            python scripts/ai_triage_enrichment.py \\
+              --input reports/agentic-triage.json \\
+              --output reports/ai-triage-enrichment.json
+          else
+            echo "OPENAI_API_KEY is not configured; deterministic triage remains available."
+          fi
+
       - name: Upload agentic triage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -303,6 +315,22 @@ jobs:
           format: cyclonedx-json
           output-file: reports/sbom.cyclonedx.json
           upload-artifact: true
+
+      - name: Generate SBOM audit report
+        run: |
+          python scripts/sbom_audit.py \\
+            --sbom reports/sbom.cyclonedx.json \\
+            --json-output reports/sbom-audit.json \\
+            --markdown-output reports/sbom-audit.md
+
+      - name: Upload SBOM audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-audit-report
+          path: |
+            reports/sbom-audit.json
+            reports/sbom-audit.md
+          if-no-files-found: error
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@v4.1.4
