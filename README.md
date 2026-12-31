@@ -9,6 +9,7 @@ This project integrates security checks into the CI/CD lifecycle and includes cu
 - Automated application testing using pytest
 - Secret scanning using Gitleaks
 - Static application security testing using Bandit
+- Infrastructure-as-Code and CI workflow scanning using Checkov (Dockerfile and GitHub Actions)
 - Container vulnerability scanning using Trivy
 - Dependency and vulnerability analysis using Grype
 - Software Bill of Materials (SBOM) generation using Syft
@@ -40,6 +41,8 @@ See the [DevSecOps Pipeline Architecture](docs/architecture/devsecops-architectu
 | Container publishing | GHCR | Publish versioned container images |
 
 GitHub Actions runs the configured security checks and quality gates automatically.
+
+**Checkov IaC scanning:** Checkov scans the repository Dockerfile and GitHub Actions workflow definitions and uploads a JSON report as a CI artifact. The initial integration is report-only (`soft_fail: true`) so existing findings can be reviewed and remediated before introducing a blocking IaC policy gate.
 
 **Grype enforcement:** The CycloneDX SBOM is scanned with Grype v0.124.0 and the repository VEX file. The Grype database is cached to reduce unnecessary downloads while still allowing database updates. The scan includes fixed and unfixed findings, disables automatic CPE generation, and keeps the High severity threshold blocking (fail-build: true). The JSON report is uploaded as a required artifact, including when the scan finds blocking vulnerabilities.
 
