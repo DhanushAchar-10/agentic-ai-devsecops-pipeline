@@ -1,6 +1,8 @@
 """Unified view of locally downloaded CI security evidence artifacts."""
 from pathlib import Path
 import json
+import subprocess
+import sys
 
 import streamlit as st
 
@@ -13,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 FILES = {
     "SBOM": REPORTS / "sbom.cyclonedx.json",
+    "SBOM audit": REPORTS / "sbom-audit.json",
+    "AI triage enrichment": REPORTS / "ai-triage-enrichment.json",
     "Grype": REPORTS / "grype-report.json",
     "Trivy": REPORTS / "trivy-report.json",
     "Checkov": REPORTS / "checkov-report.json",
@@ -40,7 +44,7 @@ if manifest:
     )
 else:
     st.warning("CI artifact manifest is missing. Run scripts/download_ci_artifacts.py before comparing evidence.")
-st.info("Use scripts/download_ci_artifacts.py to fetch reports from the latest successful main-branch run. The dashboard remains a local viewer and does not independently verify Cosign signatures.")
+st.info("Use scripts/download_ci_artifacts.py to fetch reports from the latest successful main-branch run. The dashboard can independently verify the SBOM bundle when Cosign is installed locally.")
 
 with st.sidebar:
     st.header("Evidence location")
@@ -84,6 +88,32 @@ with tabs[0]:
     st.write("SBOM signature bundle:", "Present" if sig_path.exists() else "Missing")
     st.write("Published image signature verification:", "Evidence present" if image_sig_path.exists() else "Missing")
     st.write("Provenance verification:", "Evidence present" if prov_path.exists() else "Missing")
+    st.subheader("Independent SBOM signature verification")
+    st.caption("This runs Cosign locally against the downloaded SBOM and bundle. Missing files or a missing Cosign binary are not treated as verified.")
+    if st.button("Verify SBOM signature with Cosign"):
+        identity = "https://github.com/DhanushAchar-10/agentic-ai-devsecops-pipeline/.github/workflows/ci.yml@refs/heads/main"
+        try:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/verify_sbom_signature.py"),
+                 "--sbom", str(FILES["SBOM"]),
+                 "--bundle", str(FILES["SBOM signature bundle"]),
+                 "--identity", identity],
+                capture_output=True, text=True, timeout=70, check=False,
+            )
+            if result.returncode == 0:
+                st.success("Cosign independently verified the SBOM signature.")
+            else:
+                st.error("Cosign verification failed or could not be completed.")
+            st.code((result.stdout + result.stderr)[-4000:])
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            st.error(f"Verification unavailable: {exc}")
+    audit_path = FILES["SBOM audit"]
+    if audit_path.exists():
+        try:
+            st.subheader("SBOM audit summary")
+            st.json(json.loads(audit_path.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError):
+            st.warning("SBOM audit report is invalid.")
     if grype and sbom:
         identity_ok = bool(grype.get("image_id") and sbom.get("image_id")
                            and grype.get("manifest_digest") and sbom.get("manifest_digest")
@@ -119,6 +149,15 @@ with tabs[2]:
         st.caption("Triage is advisory; findings are not automatically suppressed or confirmed false positives.")
         if triage["findings"]:
             st.dataframe(triage["findings"], use_container_width=True, hide_index=True)
+        ai_path = FILES["AI triage enrichment"]
+        if ai_path.exists():
+            try:
+                ai_report = json.loads(ai_path.read_text(encoding="utf-8"))
+                st.subheader("OpenAI advisory enrichment")
+                st.caption(ai_report.get("notice", "AI output is advisory and requires human review."))
+                st.json(ai_report)
+            except (OSError, json.JSONDecodeError):
+                st.warning("AI triage enrichment report is invalid.")
         else:
             st.success("No findings were present in the triage report.")
     else:
