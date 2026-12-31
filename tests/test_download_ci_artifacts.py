@@ -3,7 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from scripts.download_ci_artifacts import copy_reports, extract_artifact_zip, select_successful_run
+from scripts.download_ci_artifacts import (
+    _validate_https_url,
+    copy_reports,
+    extract_artifact_zip,
+    select_successful_run,
+)
 
 
 def test_select_successful_run_ignores_failed_or_other_branch_runs():
@@ -83,3 +88,30 @@ def test_extract_artifact_zip_extracts_valid_report(tmp_path):
     extract_artifact_zip(archive.getvalue(), destination)
 
     assert (destination / "reports/grype-report.json").read_text() == '{"matches": []}'
+
+
+
+def test_validate_https_url_accepts_github_api():
+    assert _validate_https_url(
+        "https://api.github.com/repos/example/project",
+        allowed_host="api.github.com",
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "http://api.github.com/repos/example/project",
+        "https://attacker.example/payload.zip",
+    ],
+)
+def test_validate_https_url_rejects_untrusted_urls(url):
+    with pytest.raises(RuntimeError, match="untrusted or non-HTTPS"):
+        _validate_https_url(url)
+
+
+def test_validate_https_url_accepts_github_artifact_storage():
+    assert _validate_https_url(
+        "https://release-assets.githubusercontent.com/artifact.zip"
+    )
