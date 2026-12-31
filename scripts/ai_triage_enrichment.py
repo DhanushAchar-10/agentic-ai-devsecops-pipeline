@@ -76,7 +76,7 @@ def main() -> None:
         report = json.loads(args.input.read_text(encoding="utf-8"))
         result = enrich_findings(report, key, args.model)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         parser.error(str(exc))
     print(f"Produced advisory AI enrichment for {result.get('source_findings', 0)} findings.")
