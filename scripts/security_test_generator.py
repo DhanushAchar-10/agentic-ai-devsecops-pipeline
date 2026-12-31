@@ -9,7 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404 - fixed-argument Git metadata query; no shell is used.
 from pathlib import Path
 from typing import Any
 
@@ -105,8 +106,13 @@ def suggest_tests(path: str, content: str) -> list[dict[str, str]]:
 def collect_changed_files(base: str, head: str) -> list[str]:
     if not re.fullmatch(r"[0-9a-fA-F]{7,40}", base) or not re.fullmatch(r"[0-9a-fA-F]{7,40}", head):
         raise ValueError("base and head must be valid Git commit SHAs")
-    result = subprocess.run(
-        ["git", "diff", "--name-only", base, head, "--"],
+    git_executable = shutil.which("git")
+    if git_executable is None:
+        raise RuntimeError("Git executable is not available")
+    # Both revisions are validated hexadecimal SHAs; the argument list is fixed
+    # and shell=False (the default), so input cannot become shell syntax.
+    result = subprocess.run(  # nosec B603 - validated SHAs, absolute executable, fixed argv, no shell.
+        [git_executable, "diff", "--name-only", base, head, "--"],
         check=True, capture_output=True, text=True,
     )
     return sorted({line.strip() for line in result.stdout.splitlines() if line.strip()})
