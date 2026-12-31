@@ -73,3 +73,13 @@ test_missing_vulnerability_counts_are_denied if {
     "vulnerabilities": {}
   }
 }
+
+test_synthetic_untrusted_dependency_is_denied if {
+  not allow with input as {
+    "image": {"digest": sprintf("sha256:%064d", [1])},
+    "signature": {"verified": false},
+    "provenance": {"verified": false},
+    "vulnerabilities": {"high": 0, "critical": 0},
+    "dependency": {"source": "untrusted-fixture", "trusted": false}
+  }
+}

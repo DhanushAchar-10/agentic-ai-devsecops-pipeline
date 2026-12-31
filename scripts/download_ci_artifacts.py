@@ -26,6 +26,9 @@ REPORT_FILES = {
     "opa-deployment-decision.txt": "opa-deployment-decision.txt",
     "cosign-image-verification.json": "cosign-image-verification.json",
     "provenance-verification.json": "provenance-verification.json",
+    "ai-triage-enrichment.json": "ai-triage-enrichment.json",
+    "sbom-audit.json": "sbom-audit.json",
+    "sbom-audit.md": "sbom-audit.md",
 }
 API_ROOT = "https://api.github.com"
 ARTIFACT_HOST_SUFFIXES = (
@@ -166,7 +169,7 @@ def download_latest(repository: str, branch: str, reports_dir: Path, token: str)
             if artifact.get("expired") or artifact.get("name") not in {
                 "signed-sbom-artifacts", "grype-security-report", "trivy-security-report",
                 "checkov-iac-security-report", "owasp-zap-dast-reports",
-                "agentic-security-triage", "opa-zero-trust-evidence",
+                "agentic-security-triage", "opa-zero-trust-evidence", "sbom-audit-report",
             }:
                 continue
             artifact_id = artifact.get("id")
