@@ -10,11 +10,11 @@ import ast
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 - fixed Git executable and argv; no shell.
 from pathlib import Path
 
 
-BLOCKED_IMPORTS = {"os", "subprocess", "socket", "requests", "httpx", "urllib", "shutil", "pathlib"}
+BLOCKED_IMPORTS = {"os", "subprocess", "socket", "requests", "httpx", "urllib", "shutil", "pathlib", "builtins", "importlib", "ctypes", "multiprocessing", "pickle"}
 BLOCKED_CALLS = {"eval", "exec", "compile", "__import__", "system", "popen"}
 
 
@@ -26,7 +26,7 @@ def get_diff(base: str, head: str, root: Path) -> str:
         raise RuntimeError("Git executable is unavailable")
     result = subprocess.run(
         [git, "diff", "--no-ext-diff", "--unified=3", base, head, "--"],
-        cwd=root, check=True, capture_output=True, text=True, timeout=30,
+        cwd=root, check=True, capture_output=True, text=True, timeout=30,  # nosec B603 - validated SHAs, no shell.
     )
     if len(result.stdout) > 24000:
         raise ValueError("Diff exceeds 24,000 characters; narrow the change before requesting AI drafts")
