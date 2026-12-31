@@ -1,258 +1,144 @@
-import subprocess
+"""Unified view of locally downloaded CI security evidence artifacts."""
 from pathlib import Path
 
 import streamlit as st
 
 from dashboard.data_loader import (
-    load_grype_report,
-    load_sbom_report,
-    compare_report_identities,
-    compare_image_layers,
+    load_checkov_report, load_grype_report, load_opa_decision,
+    load_sbom_report, load_triage_report, load_trivy_report, load_zap_report,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT / "reports"
+FILES = {
+    "SBOM": REPORTS / "sbom.cyclonedx.json",
+    "Grype": REPORTS / "grype-report.json",
+    "Trivy": REPORTS / "trivy-report.json",
+    "Checkov": REPORTS / "checkov-report.json",
+    "ZAP": REPORTS / "zap-baseline-report.json",
+    "AI triage": REPORTS / "agentic-triage.json",
+    "OPA decision": REPORTS / "opa-deployment-decision.txt",
+    "SBOM signature bundle": REPORTS / "sbom.sigstore.json",
+    "Image signature verification": REPORTS / "cosign-image-verification.json",
+    "Provenance verification": REPORTS / "provenance-verification.json",
+}
 
-CI_GRYPE_PATH = ROOT / "reports" / "grype-report.json"
-LOCAL_GRYPE_PATH = ROOT / "reports" / "grype-sqlite-final.json"
-SBOM_PATH = ROOT / "reports" / "sbom.cyclonedx.json"
+st.set_page_config(page_title="DevSecOps Security Dashboard", page_icon="🛡️", layout="wide")
+st.title("🛡️ Unified DevSecOps Security Dashboard")
+st.caption("Consolidated view of downloaded CI evidence. Missing artifacts are shown as unavailable, never treated as passing.")
+st.info("Evidence is read from the local reports/ directory. Download the corresponding GitHub Actions artifacts and extract their JSON/text files into reports/. The dashboard does not fetch artifacts or verify signatures itself.")
 
-st.set_page_config(
-    page_title="Agentic AI DevSecOps Dashboard",
-    page_icon="🛡️",
-    layout="wide",
-)
+with st.sidebar:
+    st.header("Evidence location")
+    st.code(str(REPORTS))
+    if st.button("Refresh evidence"):
+        st.rerun()
 
-st.title("🛡️ Agentic AI DevSecOps Security Dashboard")
-st.caption(
-    "Container security • Vulnerability assessment • "
-    "Software supply-chain visibility"
-)
+sbom = load_sbom_report(FILES["SBOM"])
+grype = load_grype_report(FILES["Grype"])
+trivy = load_trivy_report(FILES["Trivy"])
+checkov = load_checkov_report(FILES["Checkov"])
+zap = load_zap_report(FILES["ZAP"])
+triage = load_triage_report(FILES["AI triage"])
+opa = load_opa_decision(FILES["OPA decision"])
 
-# Load reports
-ci_grype = load_grype_report(CI_GRYPE_PATH)
-local_grype = load_grype_report(LOCAL_GRYPE_PATH)
-sbom = load_sbom_report(SBOM_PATH)
+st.subheader("Evidence availability")
+status_rows = [{"Evidence": name, "Status": "Available" if path.exists() and path.stat().st_size else "Missing"}
+               for name, path in FILES.items()]
+st.dataframe(status_rows, use_container_width=True, hide_index=True)
 
-# Project overview
-st.header("Project security overview")
+st.subheader("Security overview")
+a, b, c, d, e = st.columns(5)
+a.metric("SBOM components", sbom["component_count"] if sbom else "N/A")
+b.metric("Grype findings", grype["total_findings"] if grype else "N/A")
+c.metric("Trivy findings", trivy["total_findings"] if trivy else "N/A")
+d.metric("ZAP alerts", zap["alert_count"] if zap else "N/A")
+e.metric("OPA decision", opa.upper() if opa else "N/A")
 
-col1, col2, col3 = st.columns(3)
+tabs = st.tabs(["Supply chain", "Vulnerabilities", "AI triage", "IaC & DAST", "Policy evidence"])
 
-col1.metric(
-    "CI Grype findings",
-    ci_grype["total_findings"] if ci_grype else "N/A",
-)
-
-col2.metric(
-    "SQLite-patched scan findings",
-    local_grype["total_findings"] if local_grype else "N/A",
-)
-
-col3.metric(
-    "SBOM components",
-    sbom["component_count"] if sbom else "N/A",
-)
-
-st.divider()
-
-# CI report and SBOM identity verification
-st.header("1. CI scan and SBOM verification")
-
-if ci_grype and sbom:
-    identity_matches = compare_report_identities(ci_grype, sbom)
-
-    if identity_matches:
-        st.success(
-            "Image identity match: CI Grype report and SBOM "
-            "refer to the same image."
-        )
-    else:
-        st.error(
-            "Image identity mismatch: CI Grype report and SBOM "
-            "do not identify the same image."
-        )
-
-    left, right = st.columns(2)
-
-    with left:
-        st.subheader("CI Grype report")
-        st.write("Image tag:", ci_grype["image_tag"])
-        st.code(ci_grype["image_id"] or "Unknown")
-        st.write("Manifest digest:")
-        st.code(ci_grype["manifest_digest"] or "Unknown")
-
-        st.subheader("Severity distribution")
-
-        if ci_grype["severity_counts"]:
-            st.bar_chart(ci_grype["severity_counts"])
-        else:
-            st.info("No findings recorded in this report.")
-
-    with right:
-        st.subheader("CycloneDX SBOM")
-        st.write("Image name:", sbom["image_name"])
-        st.write("Generated:", sbom["timestamp"])
-        st.write("Component count:", sbom["component_count"])
-        st.write("SBOM image reference:")
-        st.code(sbom["image_id"] or "Unknown")
-        st.write("SBOM manifest digest:")
-        st.code(sbom["manifest_digest"] or "Unknown")
-
-else:
-    st.warning(
-        "CI Grype report or SBOM is missing or could not be parsed."
-    )
-
-st.divider()
-
-# Local SQLite-patched image scan
-st.header("2. SQLite-patched image assessment")
-
-if local_grype:
-    st.info(
-        "This is a separate local Grype scan. "
-        "Do not interpret it as the CI scan or as a scan of "
-        "the current Docker image unless the image identities match."
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "Total findings",
-        local_grype["total_findings"],
-    )
-
-    col2.metric(
-        "SQLite findings",
-        local_grype["sqlite_findings"],
-    )
-
-    col3.metric(
-        "Target CVEs detected",
-        len(local_grype["target_cves_detected"]),
-    )
-
-    st.subheader("Local scan severity distribution")
-    st.bar_chart(local_grype["severity_counts"])
-
-    if local_grype["sqlite_findings"] == 0:
-        st.success("No SQLite package findings in this Grype report.")
-    else:
-        st.warning("SQLite package findings were detected.")
-
-    if not local_grype["target_cves_detected"]:
-        st.success(
-            "Neither target CVE was detected in this Grype report."
-        )
-    else:
-        st.error(
-            "Target CVEs detected: "
-            + ", ".join(local_grype["target_cves_detected"])
-        )
-
-    st.write("Scanned image tag:", local_grype["image_tag"])
-    st.write("Scanned image ID:")
-    st.code(local_grype["image_id"] or "Unknown")
-    st.write("Manifest digest:")
-    st.code(local_grype["manifest_digest"] or "Unknown")
-
-else:
-    st.warning(
-        "Local SQLite-patched Grype report is unavailable."
-    )
-
-st.divider()
-
-# Current local Docker image identity
-st.header("3. Current Docker image identity")
-
-try:
-    result = subprocess.run(
-        [
-            "docker",
-            "image",
-            "inspect",
-            "devsecops-app:sqlite-patched",
-            "--format",
-            "{{json .}}",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=5,
-        check=False,
-    )
-
-    if result.returncode == 0 and result.stdout.strip():
-        import json
-
-        docker_data = json.loads(result.stdout)
-        current_image_id = docker_data.get("Id")
-        docker_layers = (
-            docker_data.get("RootFS", {}).get("Layers", [])
-        )
-
-        st.write("Docker tag: `devsecops-app:sqlite-patched`")
-        st.write("Docker configuration ID:")
-        st.code(current_image_id or "Unknown")
-
-        if local_grype:
-            layers_match = compare_image_layers(
-                local_grype,
-                docker_layers,
-            )
-
-            if layers_match:
-                st.success(
-                    "PASS: Grype and Docker have identical "
-                    f"image layers ({len(docker_layers)} layers)."
-                )
-            else:
-                st.warning(
-                    "Grype and Docker image layers could not "
-                    "be confirmed as identical."
-                )
-
-            st.caption(
-                "Layer digests are compared independently of "
-                "the Docker configuration ID and Grype image ID."
-            )
-    else:
-        st.info(
-            "Docker image inspection is unavailable in this "
-            "dashboard environment."
-        )
-
-except (FileNotFoundError, subprocess.TimeoutExpired, ValueError):
-    st.info(
-        "Docker is unavailable or its image metadata could "
-        "not be parsed."
-    )
-
-st.divider()
-
-# Report provenance
-st.header("4. Report provenance")
-
-with st.expander("View report file locations"):
-    st.write("CI Grype:", str(CI_GRYPE_PATH))
-    st.write("Local Grype:", str(LOCAL_GRYPE_PATH))
-    st.write("CycloneDX SBOM:", str(SBOM_PATH))
-
-with st.expander("View raw report summaries"):
-    if ci_grype:
-        st.subheader("CI Grype summary")
-        st.json(ci_grype)
-
-    if local_grype:
-        st.subheader("Local Grype summary")
-        st.json(local_grype)
-
+with tabs[0]:
+    st.subheader("SBOM inventory and signing evidence")
     if sbom:
-        st.subheader("SBOM summary")
         st.json(sbom)
+        st.caption("SBOM metadata and component count are parsed from CycloneDX.")
+    else:
+        st.warning("CycloneDX SBOM is not available.")
+    sig_path = FILES["SBOM signature bundle"]
+    image_sig_path = FILES["Image signature verification"]
+    prov_path = FILES["Provenance verification"]
+    st.write("SBOM signature bundle:", "Present" if sig_path.exists() else "Missing")
+    st.write("Published image signature verification:", "Evidence present" if image_sig_path.exists() else "Missing")
+    st.write("Provenance verification:", "Evidence present" if prov_path.exists() else "Missing")
+    if grype and sbom:
+        identity_ok = bool(grype.get("image_id") and sbom.get("image_id")
+                           and grype.get("manifest_digest") and sbom.get("manifest_digest")
+                           and grype["image_id"] == sbom["image_id"]
+                           and grype["manifest_digest"] == sbom["manifest_digest"])
+        if identity_ok:
+            st.success("Grype report and SBOM image identity match.")
+        else:
+            st.warning("Grype/SBOM identity could not be confirmed as matching.")
+    else:
+        st.caption("Identity comparison requires both Grype and SBOM reports.")
 
-st.caption(
-    "Dashboard data is read from local JSON files. "
-    "Scanner matches are not automatically confirmed vulnerabilities. "
-    "Always verify applicability and report provenance."
-)
+with tabs[1]:
+    st.subheader("Container vulnerability findings")
+    for name, report in (("Grype", grype), ("Trivy", trivy)):
+        st.markdown(f"**{name}**")
+        if report:
+            st.write("Severity counts")
+            st.bar_chart(report.get("severity_counts", {}))
+            if report.get("findings"):
+                st.dataframe(report["findings"], use_container_width=True, hide_index=True)
+            elif name == "Grype":
+                st.write("Image:", report.get("image_tag") or "Unknown")
+                st.write("SQLite package findings:", report.get("sqlite_findings", 0))
+        else:
+            st.warning(f"{name} report is unavailable.")
+
+with tabs[2]:
+    st.subheader("Security alert triage")
+    if triage:
+        st.metric("Findings requiring human review", triage.get("human_review_required", len(triage["findings"])))
+        st.metric("Automatically dismissed", triage.get("auto_dismissed", 0))
+        st.caption("Triage is advisory; findings are not automatically suppressed or confirmed false positives.")
+        if triage["findings"]:
+            st.dataframe(triage["findings"], use_container_width=True, hide_index=True)
+        else:
+            st.success("No findings were present in the triage report.")
+    else:
+        st.warning("Agentic triage JSON is unavailable.")
+
+with tabs[3]:
+    st.subheader("Checkov infrastructure checks")
+    if checkov:
+        st.json({"failed_checks": checkov["failed_checks"], "summary": checkov["summary"]})
+        if checkov["findings"]:
+            st.dataframe(checkov["findings"], use_container_width=True, hide_index=True)
+    else:
+        st.warning("Checkov report is unavailable.")
+    st.divider()
+    st.subheader("OWASP ZAP Baseline")
+    if zap:
+        st.metric("Passive-scan alerts", zap["alert_count"])
+        if zap["risk_counts"]:
+            st.bar_chart(zap["risk_counts"])
+        if zap["alerts"]:
+            st.dataframe(zap["alerts"], use_container_width=True, hide_index=True)
+        st.caption("ZAP Baseline is a passive baseline scan, not active exploitation or a complete DAST assessment.")
+    else:
+        st.warning("ZAP JSON report is unavailable.")
+
+with tabs[4]:
+    st.subheader("OPA zero-trust deployment decision")
+    if opa == "true":
+        st.success("OPA decision: ALLOW")
+    elif opa == "false":
+        st.error("OPA decision: DENY")
+    else:
+        st.warning("OPA decision evidence is missing or invalid.")
+    st.caption("A recorded decision is displayed as evidence only. This dashboard does not re-evaluate the Rego policy or independently verify Cosign attestations.")
+
+st.divider()
+st.caption("Use the original GitHub Actions artifacts as the source of truth. A missing report is not a clean scan; validate artifact commit/run identity before comparing results.")
