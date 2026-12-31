@@ -212,8 +212,8 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           if [ -n "$OPENAI_API_KEY" ]; then
-            python scripts/ai_triage_enrichment.py \\
-              --input reports/agentic-triage.json \\
+            python scripts/ai_triage_enrichment.py \
+              --input reports/agentic-triage.json \
               --output reports/ai-triage-enrichment.json
           else
             echo "OPENAI_API_KEY is not configured; deterministic triage remains available."
@@ -318,9 +318,9 @@ jobs:
 
       - name: Generate SBOM audit report
         run: |
-          python scripts/sbom_audit.py \\
-            --sbom reports/sbom.cyclonedx.json \\
-            --json-output reports/sbom-audit.json \\
+          python scripts/sbom_audit.py \
+            --sbom reports/sbom.cyclonedx.json \
+            --json-output reports/sbom-audit.json \
             --markdown-output reports/sbom-audit.md
 
       - name: Upload SBOM audit report
