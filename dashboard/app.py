@@ -1,5 +1,6 @@
 """Unified view of locally downloaded CI security evidence artifacts."""
 from pathlib import Path
+import json
 
 import streamlit as st
 
@@ -26,7 +27,20 @@ FILES = {
 st.set_page_config(page_title="DevSecOps Security Dashboard", page_icon="🛡️", layout="wide")
 st.title("🛡️ Unified DevSecOps Security Dashboard")
 st.caption("Consolidated view of downloaded CI evidence. Missing artifacts are shown as unavailable, never treated as passing.")
-st.info("Evidence is read from the local reports/ directory. Download the corresponding GitHub Actions artifacts and extract their JSON/text files into reports/. The dashboard does not fetch artifacts or verify signatures itself.")
+manifest_path = REPORTS / "ci-artifact-manifest.json"
+try:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    manifest = None
+
+if manifest:
+    st.success(
+        f"Evidence source: GitHub Actions run #{manifest.get('run_id')} "
+        f"on {manifest.get('branch')} — commit {str(manifest.get('commit_sha', 'unknown'))[:12]}"
+    )
+else:
+    st.warning("CI artifact manifest is missing. Run scripts/download_ci_artifacts.py before comparing evidence.")
+st.info("Use scripts/download_ci_artifacts.py to fetch reports from the latest successful main-branch run. The dashboard remains a local viewer and does not independently verify Cosign signatures.")
 
 with st.sidebar:
     st.header("Evidence location")
@@ -141,4 +155,4 @@ with tabs[4]:
     st.caption("A recorded decision is displayed as evidence only. This dashboard does not re-evaluate the Rego policy or independently verify Cosign attestations.")
 
 st.divider()
-st.caption("Use the original GitHub Actions artifacts as the source of truth. A missing report is not a clean scan; validate artifact commit/run identity before comparing results.")
+st.caption("Source run: " + (str(manifest.get("run_id")) if manifest else "not recorded") + ". A missing report is not a clean scan; compare evidence only when its manifest identifies the intended workflow run and commit.")
