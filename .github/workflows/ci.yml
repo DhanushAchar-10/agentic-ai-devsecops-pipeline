@@ -87,6 +87,59 @@ jobs:
           path: reports/checkov-report.json
           if-no-files-found: warn
 
+      - name: Start isolated DAST test application
+        run: |
+          mkdir -p reports
+          python scripts/dast_test_app.py > reports/dast-test-app.log 2>&1 &
+          python - <<'PY'
+          import time
+          from urllib.request import urlopen
+
+          target = "http://127.0.0.1:8080/health"
+          for _ in range(30):
+              try:
+                  with urlopen(target, timeout=1) as response:
+                      if response.status == 200:
+                          print("Isolated DAST target is ready.")
+                          break
+              except Exception:
+                  time.sleep(1)
+          else:
+              raise SystemExit("DAST test application did not become ready")
+          PY
+
+      - name: Run OWASP ZAP Baseline against local test application
+        id: zap_baseline
+        continue-on-error: true
+        run: |
+          set +e
+          docker run --rm --network host \
+            -v "$PWD/reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+              -t http://127.0.0.1:8080 \
+              -J zap-baseline-report.json \
+              -r zap-baseline-report.html \
+              -I
+          zap_status=$?
+          echo "ZAP Baseline exit status: $zap_status"
+          if [ ! -s reports/zap-baseline-report.json ]; then
+            echo "ZAP did not produce its expected JSON report."
+            exit 1
+          fi
+          exit 0
+
+      - name: Upload OWASP ZAP DAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-zap-dast-reports
+          path: |
+            reports/zap-baseline-report.json
+            reports/zap-baseline-report.html
+            reports/dast-test-app.log
+          if-no-files-found: warn
+
       - name: Build Docker image
         run: |
           docker build \
