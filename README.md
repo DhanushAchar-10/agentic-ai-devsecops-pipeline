@@ -8,10 +8,9 @@ The goal is to make security evidence available throughout the software delivery
 
 ## Contents
 
-- [Project objectives and four-week plan](#project-objectives-and-four-week-plan)
 - [Architecture and pipeline flow](#architecture-and-pipeline-flow)
 - [Tools and why they are used](#tools-and-why-they-are-used)
-- [Week-by-week implementation](#week-by-week-implementation)
+- [Implemented capabilities](#implemented-capabilities)
 - [AI-assisted security analysis](#ai-assisted-security-analysis)
 - [Supply-chain integrity and deployment policy](#supply-chain-integrity-and-deployment-policy)
 - [Dashboard and evidence](#dashboard-and-evidence)
@@ -21,15 +20,6 @@ The goal is to make security evidence available throughout the software delivery
 - [Implementation boundaries](#implementation-boundaries)
 - [Repository layout](#repository-layout)
 - [Further documentation](#further-documentation)
-
-## Project objectives and four-week plan
-
-| Phase | Objective | Implemented project capabilities |
-|---|---|---|
-| Week 1 | Harden CI/CD and establish software inventory and signing | GitHub Actions, least-privilege workflow permissions, tests, secret and code scanning, Syft/CycloneDX SBOM, Cosign/Sigstore |
-| Week 2 | Add intelligent alert handling and zero-trust policy checks | Deterministic vulnerability triage, optional OpenAI enrichment, OPA policy evaluation using supply-chain evidence |
-| Week 3 | Make security checks change-aware and cover infrastructure | PR change-aware security-test drafting, Checkov Dockerfile/GitHub Actions/Terraform scanning, Dependabot update PRs, ZAP Baseline passive scan |
-| Week 4 | Consolidate evidence and validate supply-chain controls | Streamlit evidence dashboard, automated CI artifact collection, SBOM audit, signed provenance, OPA policy tests and synthetic offline red-team scenario |
 
 ## Architecture and pipeline flow
 
@@ -68,66 +58,48 @@ The exact job order and conditions are authoritative in the workflow file. Some 
 | OWASP ZAP Baseline | Passive web scan | Performs baseline passive checks against an isolated test application |
 | Streamlit | Evidence dashboard | Presents collected security artifacts in one review interface |
 
-## Week-by-week implementation
+## Implemented capabilities
 
-### Week 1 — Hardened CI/CD, SBOM and signing
+The repository combines the following controls into one security-focused delivery workflow:
 
-**Purpose:** Establish a repeatable pipeline and create traceable software inventory and artifact integrity evidence.
-
-Implemented controls:
+### CI/CD and application security
 
 - GitHub Actions workflow with explicitly scoped permissions for the tasks that require them.
 - Automated Python test execution with pytest.
 - Gitleaks secret scanning and Bandit static analysis.
 - Container build and publication to GitHub Container Registry (GHCR).
 - Trivy and Grype vulnerability analysis.
-- Syft CycloneDX SBOM generation.
-- Cosign/Sigstore signing and verification of the SBOM using GitHub Actions OIDC identity.
 - Container hardening checks, including non-root execution and runtime restrictions.
 
-**How to review it:** Open `.github/workflows/ci.yml` and inspect the successful Actions run. Review the SBOM, Grype report, and Cosign verification output in the run artifacts/logs.
+### SBOM, signing and supply-chain integrity
 
-### Week 2 — AI-assisted triage and OPA policy
+- Syft CycloneDX SBOM generation and structural/metadata audit.
+- Cosign/Sigstore signing and verification of the SBOM using GitHub Actions OIDC identity.
+- Signed build provenance generation and verification.
+- OPA policy checks over supplied image, signature, provenance and vulnerability evidence.
+- Synthetic offline policy red-team scenario to test rejection of untrusted evidence.
 
-**Purpose:** Make scanner output easier to prioritize while ensuring deployment decisions are governed by explicit policy.
-
-Implemented controls:
+### AI-assisted security analysis and change-aware testing
 
 - Deterministic triage preserves scanner severity and produces structured summaries.
 - Optional OpenAI enrichment adds advisory explanations when `OPENAI_API_KEY` is configured.
-- OPA evaluates supplied image, signature, provenance, and vulnerability evidence against repository policy.
-- Policy tests exercise allowed and rejected evidence cases.
-
-**How to review it:** Inspect the triage scripts and generated reports, then inspect `policies/deployment.rego` and the OPA workflow/test output. AI enrichment is optional; deterministic triage remains available without an API key.
-
-### Week 3 — Change-aware testing, IaC and dependency updates
-
-**Purpose:** Relate security test planning to code changes and extend scanning beyond application source.
-
-Implemented controls:
-
 - Change-aware security-test planning based on pull-request changes.
 - AI-assisted security-test drafts generated from bounded PR diffs for human review.
-- Checkov scans supported Dockerfile, GitHub Actions, and Terraform configurations.
+- Policy tests exercise allowed and rejected evidence cases.
+
+### Infrastructure, dependency and web checks
+
+- Checkov scans supported Dockerfile, GitHub Actions and Terraform configurations.
 - Dependabot configuration creates dependency update pull requests on its configured schedule.
 - OWASP ZAP Baseline runs passive checks against an isolated test application.
 
-**How to review it:** Inspect the generated test-plan/test-draft artifacts, Checkov report, Dependabot configuration and PRs, and ZAP report. Review and test dependency update PRs before merging them.
-
-### Week 4 — Dashboard, audit and resilience validation
-
-**Purpose:** Consolidate evidence and test whether policy rejects untrusted supply-chain inputs.
-
-Implemented controls:
+### Dashboard and evidence collection
 
 - Streamlit dashboard for collected security evidence.
 - Automated collection of CI artifacts.
-- SBOM structural and metadata audit output.
-- Signed provenance generation/verification.
-- OPA policy checks and a synthetic offline red-team scenario that exercises rejection of untrusted dependency evidence.
 - Local dashboard capability to invoke Cosign verification for the SBOM signature.
 
-**How to review it:** Run the dashboard locally, inspect the collected SBOM and reports, and review the OPA test evidence. The red-team scenario is a controlled policy simulation, not an actual compromise of a third-party dependency.
+**How to review the implementation:** Inspect `.github/workflows/ci.yml`, the relevant scripts and policy files, then review a successful GitHub Actions run and its retained artifacts. The exact workflow conditions determine which optional or report-only steps execute.
 
 ## AI-assisted security analysis
 
