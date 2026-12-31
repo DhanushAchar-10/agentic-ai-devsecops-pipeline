@@ -70,6 +70,23 @@ jobs:
           path: reports/bandit-report.json
           if-no-files-found: warn
 
+      - name: Scan Dockerfile and GitHub Actions with Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: dockerfile,github_actions
+          output_format: cli,json
+          output_file_path: console,reports/checkov-report.json
+          soft_fail: true
+
+      - name: Upload Checkov IaC security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkov-iac-security-report
+          path: reports/checkov-report.json
+          if-no-files-found: warn
+
       - name: Build Docker image
         run: |
           docker build \
