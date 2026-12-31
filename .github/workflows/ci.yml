@@ -328,6 +328,16 @@ jobs:
             reports/sbom.sigstore.json
           if-no-files-found: error
 
+      - name: Reclaim runner disk space before Grype database update
+        run: |
+          echo "Disk usage before cleanup:"
+          df -h /
+          docker system df || true
+          docker system prune --all --force
+          rm -rf ~/.cache/pip
+          echo "Disk usage after cleanup:"
+          df -h /
+
       - name: Scan SBOM with Grype
         id: grype_scan
         timeout-minutes: 15
