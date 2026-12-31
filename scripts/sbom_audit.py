@@ -55,7 +55,7 @@ def audit_sbom(sbom: dict[str, Any]) -> dict[str, Any]:
 
 
 def render_markdown(report: dict[str, Any]) -> str:
-    return "\\n".join([
+    return "\n".join([
         "# SBOM Audit Report", "",
         f"- Format: {report['bom_format']} {report.get('spec_version') or 'unknown'}",
         f"- Components: {report['component_count']}",
@@ -78,7 +78,7 @@ def main() -> None:
     try:
         report = audit_sbom(json.loads(args.sbom.read_text(encoding="utf-8")))
         args.json_output.parent.mkdir(parents=True, exist_ok=True)
-        args.json_output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        args.json_output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         args.markdown_output.write_text(render_markdown(report), encoding="utf-8")
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         parser.error(str(exc))
