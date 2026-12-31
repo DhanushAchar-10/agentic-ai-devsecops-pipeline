@@ -6,5 +6,6 @@ def test_synthetic_untrusted_dependency_fixture_is_documented():
 
     doc = Path("docs/security/supply-chain-red-team-exercise.md").read_text(encoding="utf-8")
     assert "benign, offline policy-validation exercise" in doc
-    assert "does not compromise a real dependency" in doc
+    normalized = " ".join(doc.split())
+    assert "does not compromise a real dependency" in normalized
     assert "policy simulation" in doc
