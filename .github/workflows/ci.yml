@@ -278,7 +278,7 @@ jobs:
       - name: Scan SBOM with Grype
         id: grype_scan
         timeout-minutes: 15
-        uses: anchore/scan-action@v7.4.2
+        uses: anchore/scan-action@v7.4.3
         with:
           sbom: reports/sbom.cyclonedx.json
           vex: reports/grype-vex.json
