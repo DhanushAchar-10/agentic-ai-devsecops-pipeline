@@ -28,10 +28,29 @@ REPORT_FILES = {
     "provenance-verification.json": "provenance-verification.json",
 }
 API_ROOT = "https://api.github.com"
+ARTIFACT_HOST_SUFFIXES = (
+    ".blob.core.windows.net",
+    ".githubusercontent.com",
+    ".actions.githubusercontent.com",
+)
+
+
+def _validate_https_url(url: str, *, allowed_host: str | None = None) -> str:
+    """Accept HTTPS URLs only, restricted to GitHub or its artifact hosts."""
+    parsed = urllib.parse.urlsplit(url)
+    hostname = (parsed.hostname or "").lower()
+    allowed = hostname == allowed_host if allowed_host else (
+        hostname == "github.com"
+        or any(hostname.endswith(suffix) for suffix in ARTIFACT_HOST_SUFFIXES)
+    )
+    if parsed.scheme != "https" or not hostname or not allowed:
+        raise RuntimeError("Refusing an untrusted or non-HTTPS download URL")
+    return url
 
 
 def api_request(url: str, token: str, *, binary: bool = False) -> bytes:
     """Make an authenticated GitHub API request and return its response bytes."""
+    _validate_https_url(url, allowed_host="api.github.com")
     request = urllib.request.Request(
         url,
         headers={
@@ -43,7 +62,8 @@ def api_request(url: str, token: str, *, binary: bool = False) -> bytes:
     )
     try:
         if not binary:
-            with urllib.request.urlopen(request, timeout=60) as response:
+            # The URL is restricted to the HTTPS GitHub API host above.
+            with urllib.request.urlopen(request, timeout=60) as response:  # nosec B310
                 return response.read()
 
         # Do not forward the GitHub bearer token to the external artifact host.
@@ -55,15 +75,15 @@ def api_request(url: str, token: str, *, binary: bool = False) -> bytes:
             if redirect.code not in {301, 302, 303, 307, 308}:
                 raise
             location = redirect.headers.get("Location")
-            parsed = urllib.parse.urlparse(location or "")
-            if parsed.scheme != "https" or not parsed.netloc:
+            if not location:
                 raise RuntimeError("GitHub returned an invalid artifact download URL")
+            _validate_https_url(location)
             public_request = urllib.request.Request(
                 location,
                 headers={"Accept": "application/octet-stream",
                          "User-Agent": "devsecops-ci-artifact-collector"},
             )
-            with urllib.request.urlopen(public_request, timeout=60) as response:
+            with urllib.request.urlopen(public_request, timeout=60) as response:  # nosec B310
                 return response.read()
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"GitHub API request failed with HTTP {exc.code}") from exc
