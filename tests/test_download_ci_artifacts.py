@@ -8,20 +8,20 @@ from scripts.download_ci_artifacts import copy_reports, extract_artifact_zip, se
 
 def test_select_successful_run_ignores_failed_or_other_branch_runs():
     runs = [
-        {"databaseId": 8, "head_sha": "bad", "head_branch": "main",
+        {"id": 8, "head_sha": "bad", "head_branch": "main",
          "status": "completed", "conclusion": "failure"},
-        {"databaseId": 7, "head_sha": "other", "head_branch": "feature/x",
+        {"id": 7, "head_sha": "other", "head_branch": "feature/x",
          "status": "completed", "conclusion": "success"},
-        {"databaseId": 6, "head_sha": "good", "head_branch": "main",
+        {"id": 6, "head_sha": "good", "head_branch": "main",
          "status": "completed", "conclusion": "success"},
     ]
-    assert select_successful_run(runs, "main")["databaseId"] == 6
+    assert select_successful_run(runs, "main")["id"] == 6
 
 
 def test_select_successful_run_fails_closed_when_no_success_exists():
     with pytest.raises(ValueError, match="No completed successful"):
         select_successful_run(
-            [{"databaseId": 3, "head_sha": "x", "head_branch": "main",
+            [{"id": 3, "head_sha": "x", "head_branch": "main",
               "status": "completed", "conclusion": "failure"}],
             "main",
         )
