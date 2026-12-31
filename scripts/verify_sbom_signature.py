@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import subprocess
+import subprocess  # nosec B404 - fixed Cosign executable and argv; no shell.
 from pathlib import Path
 
 
@@ -18,7 +18,7 @@ def verify(sbom: Path, bundle: Path, identity: str, issuer: str) -> dict[str, st
         executable, "verify-blob", str(sbom), "--bundle", str(bundle),
         "--certificate-identity", identity, "--certificate-oidc-issuer", issuer,
     ]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False)  # nosec B603 - fixed executable, no shell.
     return {
         "verified": result.returncode == 0,
         "status": "verified" if result.returncode == 0 else "verification_failed",
@@ -38,7 +38,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         result = verify(args.sbom, args.bundle, args.identity, args.issuer)
-        rendered = json.dumps(result, indent=2) + "\\n"
+        rendered = json.dumps(result, indent=2) + "\n"
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(rendered, encoding="utf-8")
