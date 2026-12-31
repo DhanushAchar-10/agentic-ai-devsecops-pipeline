@@ -42,12 +42,38 @@ def api_request(url: str, token: str, *, binary: bool = False) -> bytes:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            return response.read()
+        if not binary:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read()
+
+        # Do not forward the GitHub bearer token to the external artifact host.
+        opener = urllib.request.build_opener(_NoRedirect())
+        try:
+            with opener.open(request, timeout=60) as response:
+                return response.read()
+        except urllib.error.HTTPError as redirect:
+            if redirect.code not in {301, 302, 303, 307, 308}:
+                raise
+            location = redirect.headers.get("Location")
+            parsed = urllib.parse.urlparse(location or "")
+            if parsed.scheme != "https" or not parsed.netloc:
+                raise RuntimeError("GitHub returned an invalid artifact download URL")
+            public_request = urllib.request.Request(
+                location,
+                headers={"Accept": "application/octet-stream",
+                         "User-Agent": "devsecops-ci-artifact-collector"},
+            )
+            with urllib.request.urlopen(public_request, timeout=60) as response:
+                return response.read()
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"GitHub API request failed with HTTP {exc.code}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError("Unable to reach GitHub API") from exc
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        return None
 
 
 def select_successful_run(runs: list[dict[str, Any]], branch: str) -> dict[str, Any]:
