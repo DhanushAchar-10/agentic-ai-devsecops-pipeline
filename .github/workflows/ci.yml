@@ -147,6 +147,28 @@ jobs:
             reports/agentic-triage.md
           if-no-files-found: warn
 
+      - name: Generate change-aware security test plan
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          python scripts/security_test_generator.py \
+            --base "$BASE_SHA" \
+            --head "$HEAD_SHA" \
+            --json-output reports/security-test-plan.json \
+            --markdown-output reports/security-test-plan.md
+
+      - name: Upload change-aware security test plan
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: change-aware-security-test-plan
+          path: |
+            reports/security-test-plan.json
+            reports/security-test-plan.md
+          if-no-files-found: warn
+
       - name: Detect optional AI configuration
         id: ai_config
         env:
