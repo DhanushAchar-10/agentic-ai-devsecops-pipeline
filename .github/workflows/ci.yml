@@ -208,6 +208,8 @@ jobs:
             --markdown-output reports/agentic-triage.md
 
       - name: Add optional OpenAI-assisted triage enrichment
+        continue-on-error: true
+        timeout-minutes: 5
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
