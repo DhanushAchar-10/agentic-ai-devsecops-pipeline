@@ -177,7 +177,7 @@ jobs:
             devsecops-app:${{ github.sha }}
 
       - name: Run Trivy container security scan
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: devsecops-app:${{ github.sha }}
           format: json
@@ -300,7 +300,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Enforce Trivy vulnerability quality gate
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: devsecops-app:${{ github.sha }}
           format: table
@@ -470,7 +470,7 @@ jobs:
 
       - name: Scan published GHCR image with Trivy
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/dhanushachar-10/agentic-ai-devsecops-pipeline@${{ steps.build.outputs.digest }}
           format: json
