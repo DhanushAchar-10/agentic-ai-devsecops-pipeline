@@ -1,5 +1,5 @@
 # Stage 1: Final application image
-FROM python:3.12-alpine
+FROM python:3.15-alpine
 
 # OCI Image Metadata
 LABEL org.opencontainers.image.title="Agentic AI DevSecOps Pipeline"
